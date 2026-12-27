@@ -1,0 +1,13 @@
+{
+  "name": "plow-to-mow-log",
+  "private": true,
+  "scripts": {
+    "build": "sh build.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "jspdf": "^4.2.1",
+    "lucide-static": "^1.96.0",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

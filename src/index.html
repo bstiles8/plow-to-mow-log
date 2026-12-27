@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plow-to-Mow Log</title>
+<meta name="theme-color" content="#0d0f11">
+<meta name="apple-mobile-web-app-title" content="Plow Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; font-src data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' rx='2' fill='%2362b6cc'/%3E%3Cpath d='M2 5l2 2 4-4' fill='none' stroke='%230d0f11' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<header id="top"><h1><span class="mark">{{i:check}}</span>Plow-to-Mow Log</h1><button type="button" data-go="files" id="fileBtn">{{i:save}}<span>Backup</span></button></header>
+<main id="main" tabindex="-1"></main>
+<nav id="tabs" aria-label="Main">
+  <button type="button" data-go="route"><i>{{i:route}}</i>Route</button>
+  <button type="button" data-go="history"><i>{{i:history}}</i>History</button>
+  <button type="button" data-go="send"><i>{{i:send}}</i>Send</button>
+</nav>
+<p id="status" role="status"></p>
+<dialog id="ask"><p id="askText"></p><div><button type="button" id="askYes" class="big"></button><button type="button" id="askNo" class="big plain"></button></div></dialog>
+<script src="./jspdf.js"></script><script src="./app.js"></script>
+</body></html>
