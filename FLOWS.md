@@ -62,3 +62,10 @@ All of these are replayed by `flows.mjs` (phone size, then one desktop check).
 - If the saved copy is cleared while the app is open, the next change writes the whole log back; if the phone drops the store while the app is in the background, the next change opens it again
 - On an iPhone in Safari, a note says to add the app to the Home Screen and open it from there
 - Not checked: a real iPhone or any Safari engine
+
+# Change on Dec 28: a contact for each stop
+- "Add a stop" and "Edit stop" have "Contact name", "Phone" and "Email"; all three are optional
+- The stop page shows the contact under the name with "Call", "Text" and "Email"; each opens the phone's own app, and only the ones that were filled in show
+- A stop with no contact shows "Add a contact for this stop"; "Change" and that link open the stop's form, and "Save stop" comes back to the stop
+- While a visit is running the contact sits below the visit, so the work buttons stay at the top
+- The contact is saved on the phone with the stop and goes in the backup file

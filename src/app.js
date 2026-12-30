@@ -41,6 +41,11 @@ const docOf=id=>{for(const s of db.stops){const d=(s.docs||[]).find(d=>d.id===id
 const sizeOf=d=>{const kb=d.src.length*.75/1024;return kb<1000?Math.max(1,Math.round(kb))+' KB':(kb/1024).toFixed(1)+' MB'};
 const shortDate=t=>new Date(t).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
 const docsBtn=s=>{const n=(s.docs||[]).length;return `<button class="docs" data-go="docs" data-id="${s.id}">{{i:folder}}<span><strong>Docs</strong><small>${n?n+(n===1?' file':' files'):'Contract, site map, photos'}</small></span>{{i:chevron-right}}</button>`};
+const dial=p=>p.replace(/[a-z].*$/i,'').replace(/[^\d+]/g,'');
+const reach=s=>{const n=dial(s.phone||''),edit=`data-go="stopForm" data-id="${s.id}"`;
+  if(!s.contact&&!s.phone&&!s.email)return `<button class="link dim" ${edit}>Add a contact for this stop</button>`;
+  return `<section><div class="head"><h3>Contact</h3><button class="link dim" ${edit}>Change</button></div><p class="note">${esc([s.contact,s.phone,s.email].filter(Boolean).join('\n'))}</p>
+    <div class="reach">${n?`<a class="mid" href="tel:${n}">{{i:phone}}Call</a><a class="mid" href="sms:${n}">{{i:message-square}}Text</a>`:''}${s.email?`<a class="mid" href="mailto:${esc(s.email)}">{{i:mail}}Email</a>`:''}</div></section>`};
 const PARKED='<p class="parked">{{i:square-parking}}Use only while parked.</p>';
 let lastBand=null;
 
@@ -78,8 +83,11 @@ stopForm(id){const s=stopOf(id)||{};
   return `<h2>${id?'Edit stop':'Add a stop'}</h2><form data-form="stop" style="display:grid;gap:16px">
     <div><label for="name">Customer or place</label><input id="name" required maxlength="80" autocomplete="off" value="${esc(s.name)}"></div>
     <div><label for="address">Address</label><input id="address" maxlength="160" autocomplete="off" value="${esc(s.address)}"></div>
+    <div><label for="contact">Contact name</label><input id="contact" maxlength="80" autocomplete="off" value="${esc(s.contact)}"></div>
+    <div><label for="phone">Phone</label><input id="phone" type="tel" maxlength="40" autocomplete="off" value="${esc(s.phone)}"></div>
+    <div><label for="email">Email</label><input id="email" type="email" maxlength="120" autocomplete="off" value="${esc(s.email)}"></div>
     <div><label for="notes">Notes for this stop</label><textarea id="notes" maxlength="600" placeholder="Where to pile snow, what to watch for">${esc(s.notes)}</textarea></div>
-    <button class="big">Save stop</button><button type="button" class="mid" data-go="route">Cancel</button>
+    <button class="big">Save stop</button><button type="button" class="mid" data-go="${id&&!editing?'stop':'route'}" data-id="${id||''}">Cancel</button>
     ${id?`<button type="button" class="mid red apart" data-do="removeStop" data-id="${id}">Remove from route</button>`:''}</form>`},
 
 paste(){return `<h2>Paste a list</h2><p>Put one stop on each line, name first, then the address. Rows copied from a spreadsheet work too, and stop numbers are left off.</p>
@@ -88,11 +96,11 @@ paste(){return `<h2>Paste a list</h2><p>Put one stop on each line, name first, t
 
 stop(id){const s=stopOf(id);if(!s)return screens.route();
   const v=db.visits.find(v=>v.stopId===id&&!v.end);
-  const head=`<div><button class="back" data-go="route">{{i:chevron-left}}Back to route</button><div class="place"><b>${db.stops.indexOf(s)+1}</b><div><h2>${esc(s.name)}</h2>${s.address?`<p class="dim">${esc(s.address)}</p>`:''}${v?`<p>Arrived ${clock(v.start)}</p>`:''}</div></div></div>${s.notes?`<section><h3>Site notes</h3><p class="note">${esc(s.notes)}</p></section>`:''}${docsBtn(s)}`;
+  const head=`<div><button class="back" data-go="route">{{i:chevron-left}}Back to route</button><div class="place"><b>${db.stops.indexOf(s)+1}</b><div><h2>${esc(s.name)}</h2>${s.address?`<p class="dim">${esc(s.address)}</p>`:''}${v?`<p>Arrived ${clock(v.start)}</p>`:''}</div></div></div>${v?'':reach(s)}${s.notes?`<section><h3>Site notes</h3><p class="note">${esc(s.notes)}</p></section>`:''}${docsBtn(s)}`;
   if(!v){const past=db.visits.filter(v=>v.stopId===id).sort((a,b)=>b.start-a.start).slice(0,3);
     return head+`<section><h3>Directions from where you are</h3><div class="maps">${mapLink(s,true,'mid','Apple Maps')}${mapLink(s,false,'mid','Google Maps')}</div></section><section><h3>Last visits</h3>${past.some(v=>v.end)?`<div class="visits">${past.map(visitRow).join('')}</div>`:'<p class="dim">None yet.</p>'}</section>
       <div class="foot"><button class="ink" data-do="start" data-id="${id}">Start</button>${PARKED}</div>`}
-  return head+details(v)+`<button class="mid red apart" data-do="cancel" data-id="${v.id}">Started by mistake</button>
+  return head+details(v)+reach(s)+`<button class="mid red apart" data-do="cancel" data-id="${v.id}">Started by mistake</button>
     <div class="foot"><div class="run"><p class="clock" id="clock" role="timer"></p><button class="ink" data-do="done" data-id="${v.id}">{{i:check}}Done</button></div>${PARKED}</div>`},
 
 docs(id){const s=stopOf(id);if(!s)return screens.route();const list=docsOf(s);
@@ -260,7 +268,7 @@ async function showPdf(){const mine=view,d=docOf(view.id)?.d,box=$('#pages');if(
 addEventListener('load',()=>pdfjs().catch(()=>{}));
 
 function readBackup(text){const d=JSON.parse(text);if(d.app!=='plow-to-mow'||!Array.isArray(d.stops)||!Array.isArray(d.visits))throw 0;const id=x=>{if(!/^[a-z0-9]+$/.test(x))throw 0;return x};
-  return{since:Number.isFinite(d.since)?d.since:0,stops:d.stops.map(s=>({id:id(s.id),name:String(s.name),address:String(s.address||''),notes:String(s.notes||''),docs:(s.docs||[]).map(d=>{const pdf=d.kind==='pdf';if(!(pdf?/^data:application\/pdf;base64,[a-z0-9+/=]+$/i:/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(d.src))throw 0;return{id:id(d.id),name:String(d.name),kind:pdf?'pdf':'image',src:d.src,w:+d.w||0,h:+d.h||0,at:+d.at||0}})})),
+  return{since:Number.isFinite(d.since)?d.since:0,stops:d.stops.map(s=>({id:id(s.id),name:String(s.name),address:String(s.address||''),contact:String(s.contact||''),phone:String(s.phone||''),email:String(s.email||''),notes:String(s.notes||''),docs:(s.docs||[]).map(d=>{const pdf=d.kind==='pdf';if(!(pdf?/^data:application\/pdf;base64,[a-z0-9+/=]+$/i:/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i).test(d.src))throw 0;return{id:id(d.id),name:String(d.name),kind:pdf?'pdf':'image',src:d.src,w:+d.w||0,h:+d.h||0,at:+d.at||0}})})),
     visits:d.visits.map(v=>{if(!Number.isFinite(v.start)||!Number.isFinite(v.end))throw 0;return{id:id(v.id),stopId:id(v.stopId),name:String(v.name),address:String(v.address||''),start:v.start,end:v.end,services:SERVICES.filter(s=>v.services.includes(s)),salt:+v.salt||0,unit:v.unit==='lb'?'lb':'bag',note:String(v.note||''),
       ...(v.was?{was:{start:+v.was.start,end:+v.was.end}}:{}),photos:v.photos.map(p=>{if(!/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(p.src))throw 0;return{id:p.id?id(p.id):uid(),src:p.src,w:+p.w,h:+p.h,at:+p.at,lat:p.lat,lon:p.lon}})}})}}
 async function openBackup(input){const f=input.files[0];if(!f)return;let next;try{next=readBackup(await readAs(f,'readAsText'))}catch(e){input.value='';return say('That is not a backup file from this app.')}
@@ -271,7 +279,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='note'&&t.closest('[data-visit]')){current(t).note=t.value;changed()}if(t.id==='docName'){const x=docOf(view.id);x.d.name=t.value.trim()||'Untitled';$('h2').textContent=x.d.name;changed()}if(t.id==='salt'){current(t).salt=Math.max(0,parseFloat(t.value)||0);changed()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='photo')addPhoto(t);if(t.id==='open')openBackup(t);if(t.id==='doc')addDocs(t);if(['who','from','to'].includes(t.id)){range[t.id]=t.value;const id=t.id;draw();$('#'+id)?.focus({preventScroll:true})}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
-  if(f.dataset.form==='stop'){const d={name:$('#name').value.trim(),address:$('#address').value.trim(),notes:$('#notes').value.trim()};if(!d.name)return say('Give the stop a name.');const s=stopOf(view.id);s?Object.assign(s,d):db.stops.push({id:uid(),...d});changed();go('route')}
+  if(f.dataset.form==='stop'){const d={name:$('#name').value.trim(),address:$('#address').value.trim(),contact:$('#contact').value.trim(),phone:$('#phone').value.trim(),email:$('#email').value.trim(),notes:$('#notes').value.trim()};if(!d.name)return say('Give the stop a name.');const s=stopOf(view.id);s?Object.assign(s,d):db.stops.push({id:uid(),...d});changed();s&&!editing?go('stop',s.id):go('route')}
   if(f.dataset.form==='paste'){const add=parseStops($('#list').value);if(!add.length)return say('No stops found in that list.');db.stops.push(...add);changed();go('route');say(`${add.length} ${add.length===1?'stop':'stops'} added`)}
   if(f.dataset.form==='times'){const v=visitOf(f.dataset.id),a=$('#t1').value,b=$('#t2').value,start=a===local(v.start)?v.start:+new Date(a),end=b===local(v.end)?v.end:+new Date(b);if(!(end>=start))return say('The finish time has to be after the arrival time.');if(end>Date.now()+60000)return say('The finish time cannot be in the future.');
     if(start!==v.start||end!==v.end){v.was??={start:v.start,end:v.end};v.start=start;v.end=end;changed()}say('Times saved')}});
